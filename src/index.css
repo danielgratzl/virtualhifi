@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* React Flow handle glow on valid connection */
+.react-flow__handle.connecting {
+  box-shadow: 0 0 6px 2px rgba(59, 130, 246, 0.6);
+}
+
+.react-flow__handle.valid {
+  box-shadow: 0 0 6px 2px rgba(34, 197, 94, 0.6);
+}
+
+/* Override React Flow edge selection */
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke-width: 3.5;
+}
