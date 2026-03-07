@@ -42,6 +42,7 @@ function FlowCanvasInner() {
   const onConnect = useFlowStore((s) => s.onConnect);
   const isValidConnection = useFlowStore((s) => s.isValidConnection);
   const addNode = useFlowStore((s) => s.addNode);
+  const loadSampleSetup = useFlowStore((s) => s.loadSampleSetup);
   const load = useFlowStore((s) => s.load);
   const undo = useFlowStore((s) => s.undo);
   const copySelectedNodes = useFlowStore((s) => s.copySelectedNodes);
@@ -116,12 +117,18 @@ function FlowCanvasInner() {
   return (
     <div ref={reactFlowWrapper} className="flex-1 h-full relative">
       {nodes.length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none px-6">
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 pointer-events-none px-6 gap-3">
           <p className="text-zinc-600 text-sm text-center">
             {isMobile
               ? 'Open the sidebar to add components or create a new device'
               : 'Drag components from the library or create a new device to get started'}
           </p>
+          <button
+            onClick={loadSampleSetup}
+            className="pointer-events-auto text-xs text-zinc-500 hover:text-zinc-300 underline underline-offset-2 transition-colors"
+          >
+            or load a sample setup
+          </button>
         </div>
       )}
       <ReactFlow

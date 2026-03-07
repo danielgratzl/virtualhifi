@@ -42,6 +42,7 @@ interface FlowState {
   undo: () => void;
   save: () => void;
   load: () => void;
+  loadSampleSetup: () => void;
   clearAll: () => void;
   setNodesAndEdges: (nodes: HiFiNode[], edges: CableEdge[]) => void;
 }
@@ -285,6 +286,49 @@ export const useFlowStore = create<FlowState>((set, get) => ({
     if (data) {
       set({ nodes: data.nodes, edges: data.edges });
     }
+  },
+
+  loadSampleSetup: () => {
+    const ampTemplate = COMPONENT_TEMPLATES['integrated-amp'];
+    const speakerTemplate = COMPONENT_TEMPLATES['passive-speakers'];
+    const ampId = generateNodeId();
+    const speakerId = generateNodeId();
+
+    const ampNode: HiFiNode = {
+      id: ampId,
+      type: 'hifi',
+      position: { x: 0, y: 0 },
+      data: {
+        componentType: 'integrated-amp',
+        name: ampTemplate.label,
+        iconName: ampTemplate.iconName,
+        ports: ampTemplate.ports.map((pt) => ({ ...pt })),
+      },
+    };
+
+    const speakerNode: HiFiNode = {
+      id: speakerId,
+      type: 'hifi',
+      position: { x: 350, y: 0 },
+      data: {
+        componentType: 'passive-speakers',
+        name: speakerTemplate.label,
+        iconName: speakerTemplate.iconName,
+        ports: speakerTemplate.ports.map((pt) => ({ ...pt })),
+      },
+    };
+
+    const edge: CableEdge = {
+      id: `cable-${ampId}:speaker-out-${speakerId}:speaker-in`,
+      source: ampId,
+      target: speakerId,
+      sourceHandle: `${ampId}:speaker-out`,
+      targetHandle: `${speakerId}:speaker-in`,
+      type: 'cable',
+      data: { connectorType: 'speaker-wire' },
+    };
+
+    set({ nodes: [ampNode, speakerNode], edges: [edge] });
   },
 
   clearAll: () => {
