@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { createElement, useState } from 'react';
+import { IconX } from '@tabler/icons-react';
 import { useFlowStore } from '../../store/use-flow-store';
 import { CONNECTOR_META } from '../../data/connectors';
 import { ICON_REGISTRY, ICON_NAMES, getIconComponent } from '../../data/icons';
@@ -12,24 +13,66 @@ import { nanoid } from 'nanoid';
 
 const connectorTypes = Object.keys(CONNECTOR_META) as ConnectorType[];
 
-export function NodeEditPanel() {
+interface NodeEditPanelProps {
+  mobile?: boolean;
+}
+
+export function NodeEditPanel({ mobile }: NodeEditPanelProps) {
   const nodes = useFlowStore((s) => s.nodes);
   const updateNodeData = useFlowStore((s) => s.updateNodeData);
+  const onNodesChange = useFlowStore((s) => s.onNodesChange);
 
   const selectedNode = nodes.find((n) => n.selected);
 
   if (!selectedNode) return null;
 
+  const deselect = () => {
+    onNodesChange(
+      nodes.map((n) => ({ type: 'select' as const, id: n.id, selected: false }))
+    );
+  };
+
+  if (mobile) {
+    return (
+      <div className="absolute inset-0 z-50 bg-zinc-900 flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-zinc-800">
+          <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+            Edit Component
+          </h2>
+          <button onClick={deselect} className="p-1.5 text-zinc-400 hover:text-zinc-200">
+            <IconX size={18} />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-3">
+          <NodeEditor
+            key={selectedNode.id}
+            nodeId={selectedNode.id}
+            name={selectedNode.data.name}
+            componentType={selectedNode.data.componentType}
+            iconName={selectedNode.data.iconName}
+            ports={selectedNode.data.ports}
+            updateNodeData={updateNodeData}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <NodeEditor
-      key={selectedNode.id}
-      nodeId={selectedNode.id}
-      name={selectedNode.data.name}
-      componentType={selectedNode.data.componentType}
-      iconName={selectedNode.data.iconName}
-      ports={selectedNode.data.ports}
-      updateNodeData={updateNodeData}
-    />
+    <aside className="w-64 bg-zinc-900 border-l border-zinc-800 p-3 flex flex-col gap-3 overflow-y-auto">
+      <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+        Edit Component
+      </h2>
+      <NodeEditor
+        key={selectedNode.id}
+        nodeId={selectedNode.id}
+        name={selectedNode.data.name}
+        componentType={selectedNode.data.componentType}
+        iconName={selectedNode.data.iconName}
+        ports={selectedNode.data.ports}
+        updateNodeData={updateNodeData}
+      />
+    </aside>
   );
 }
 
@@ -49,10 +92,18 @@ function NodeEditor({
   updateNodeData: (id: string, data: Partial<Pick<HiFiNodeData, 'componentType' | 'name' | 'iconName' | 'ports'>>) => void;
 }) {
   const [localName, setLocalName] = useState(name);
-  const [localType, setLocalType] = useState(componentType);
+  const [prevName, setPrevName] = useState(name);
+  if (name !== prevName) {
+    setPrevName(name);
+    setLocalName(name);
+  }
 
-  useEffect(() => { setLocalName(name); }, [name]);
-  useEffect(() => { setLocalType(componentType); }, [componentType]);
+  const [localType, setLocalType] = useState(componentType);
+  const [prevType, setPrevType] = useState(componentType);
+  if (componentType !== prevType) {
+    setPrevType(componentType);
+    setLocalType(componentType);
+  }
 
   const commitName = () => {
     const trimmed = localName.trim();
@@ -107,11 +158,7 @@ function NodeEditor({
   const outputs = ports.filter((p) => p.direction === 'output');
 
   return (
-    <aside className="w-64 bg-zinc-900 border-l border-zinc-800 p-3 flex flex-col gap-3 overflow-y-auto">
-      <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-        Edit Component
-      </h2>
-
+    <div className="flex flex-col gap-3">
       {/* Name */}
       <label className="flex flex-col gap-1">
         <span className="text-[10px] text-zinc-500 uppercase">Name</span>
@@ -161,7 +208,7 @@ function NodeEditor({
         onUpdate={updatePort}
         onReorder={reorderPorts}
       />
-    </aside>
+    </div>
   );
 }
 
@@ -173,7 +220,6 @@ function IconPicker({
   onChange: (name: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const SelectedIcon = getIconComponent(selected);
 
   return (
     <div className="flex flex-col gap-1">
@@ -182,31 +228,28 @@ function IconPicker({
         onClick={() => setOpen(!open)}
         className="flex items-center gap-2 bg-zinc-800 text-zinc-100 text-xs px-2 py-1.5 rounded border border-zinc-700 hover:border-zinc-500"
       >
-        <SelectedIcon size={14} className="text-zinc-300" />
+        {createElement(getIconComponent(selected), { size: 14, className: 'text-zinc-300' })}
         <span>{ICON_REGISTRY[selected]?.label ?? selected}</span>
       </button>
       {open && (
         <div className="grid grid-cols-6 gap-1 bg-zinc-800 border border-zinc-700 rounded p-1.5 max-h-40 overflow-y-auto">
-          {ICON_NAMES.map((name) => {
-            const Icon = ICON_REGISTRY[name].component;
-            return (
-              <button
-                key={name}
-                onClick={() => {
-                  onChange(name);
-                  setOpen(false);
-                }}
-                className={`p-1.5 rounded flex items-center justify-center ${
-                  name === selected
-                    ? 'bg-blue-500/20 text-blue-400'
-                    : 'hover:bg-zinc-700 text-zinc-400'
-                }`}
-                title={ICON_REGISTRY[name].label}
-              >
-                <Icon size={16} />
-              </button>
-            );
-          })}
+          {ICON_NAMES.map((name) => (
+            <button
+              key={name}
+              onClick={() => {
+                onChange(name);
+                setOpen(false);
+              }}
+              className={`p-1.5 rounded flex items-center justify-center ${
+                name === selected
+                  ? 'bg-blue-500/20 text-blue-400'
+                  : 'hover:bg-zinc-700 text-zinc-400'
+              }`}
+              title={ICON_REGISTRY[name].label}
+            >
+              {createElement(ICON_REGISTRY[name].component, { size: 16 })}
+            </button>
+          ))}
         </div>
       )}
     </div>
@@ -245,7 +288,7 @@ function PortSection({
       {ports.length === 0 && (
         <span className="text-[10px] text-zinc-600 italic">None</span>
       )}
-      {ports.map((port) => (
+      {ports.map((port, idx) => (
         <PortRow
           key={port.key}
           port={port}
@@ -261,6 +304,8 @@ function PortSection({
             setDragKey(null);
             setOverKey(null);
           }}
+          onMoveUp={idx > 0 ? () => onReorder(port.key, ports[idx - 1].key) : undefined}
+          onMoveDown={idx < ports.length - 1 ? () => onReorder(port.key, ports[idx + 1].key) : undefined}
         />
       ))}
     </div>
@@ -275,6 +320,8 @@ function PortRow({
   onDragStart,
   onDragOver,
   onDragEnd,
+  onMoveUp,
+  onMoveDown,
 }: {
   port: PortInstance;
   onRemove: (key: string) => void;
@@ -283,12 +330,15 @@ function PortRow({
   onDragStart: () => void;
   onDragOver: () => void;
   onDragEnd: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }) {
   const [label, setLabel] = useState(port.label);
-
-  useEffect(() => {
+  const [prevPortLabel, setPrevPortLabel] = useState(port.label);
+  if (port.label !== prevPortLabel) {
+    setPrevPortLabel(port.label);
     setLabel(port.label);
-  }, [port.label]);
+  }
 
   const commitLabel = () => {
     const trimmed = label.trim();
@@ -323,6 +373,27 @@ function PortRow({
           onBlur={commitLabel}
           onKeyDown={(e) => { if (e.key === 'Enter') commitLabel(); }}
         />
+        {/* Touch-friendly reorder buttons */}
+        <span className="flex flex-col">
+          {onMoveUp && (
+            <button
+              onClick={onMoveUp}
+              className="text-zinc-500 hover:text-zinc-200 text-[10px] leading-none px-0.5"
+              title="Move up"
+            >
+              ▲
+            </button>
+          )}
+          {onMoveDown && (
+            <button
+              onClick={onMoveDown}
+              className="text-zinc-500 hover:text-zinc-200 text-[10px] leading-none px-0.5"
+              title="Move down"
+            >
+              ▼
+            </button>
+          )}
+        </span>
         <button
           onClick={() => onRemove(port.key)}
           className="text-zinc-500 hover:text-red-400 text-xs px-1"

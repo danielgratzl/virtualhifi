@@ -21,3 +21,26 @@ body,
 .react-flow__edge.selected .react-flow__edge-path {
   stroke-width: 3.5;
 }
+
+/* Mobile: larger React Flow controls */
+@media (max-width: 767px) {
+  .react-flow__controls button {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  .react-flow__controls svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  /* Hide minimap on mobile — takes too much space */
+  .react-flow__minimap {
+    display: none !important;
+  }
+
+  /* Larger edge hit area for touch */
+  .react-flow__edge-interaction {
+    stroke-width: 20px !important;
+  }
+}

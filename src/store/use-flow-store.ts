@@ -27,11 +27,13 @@ interface FlowState {
   toggleDimPowerEdges: () => void;
   sidebarOpen: boolean;
   toggleSidebar: () => void;
+  closeSidebar: () => void;
   onNodesChange: OnNodesChange<HiFiNode>;
   onEdgesChange: OnEdgesChange<CableEdge>;
   onConnect: OnConnect;
   isValidConnection: (connection: CableEdge | Connection) => boolean;
   addNode: (type: HiFiComponentType, position: { x: number; y: number }) => void;
+  addNodeToCenter: (type: HiFiComponentType) => void;
   addBlankNode: () => void;
   updateNodeName: (nodeId: string, name: string) => void;
   updateNodeData: (nodeId: string, data: Partial<Pick<import('../types').HiFiNodeData, 'componentType' | 'name' | 'iconName' | 'ports'>>) => void;
@@ -51,8 +53,9 @@ export const useFlowStore = create<FlowState>((set, get) => ({
   clipboard: [],
   dimPowerEdges: false,
   toggleDimPowerEdges: () => set({ dimPowerEdges: !get().dimPowerEdges }),
-  sidebarOpen: true,
+  sidebarOpen: typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
   toggleSidebar: () => set({ sidebarOpen: !get().sidebarOpen }),
+  closeSidebar: () => set({ sidebarOpen: false }),
 
   onNodesChange: (changes) => {
     const removeIds = changes
@@ -148,6 +151,32 @@ export const useFlowStore = create<FlowState>((set, get) => ({
     set({ nodes: [...get().nodes, node] });
   },
 
+  addNodeToCenter: (type: HiFiComponentType) => {
+    const template = COMPONENT_TEMPLATES[type];
+    const nodeId = generateNodeId();
+    const nodes = get().nodes;
+    const offset = nodes.length * 30;
+
+    const node: HiFiNode = {
+      id: nodeId,
+      type: 'hifi',
+      position: { x: 100 + offset, y: 100 + offset },
+      data: {
+        componentType: type,
+        name: template.label,
+        iconName: template.iconName,
+        ports: template.ports.map((pt) => ({
+          key: pt.key,
+          label: pt.label,
+          direction: pt.direction,
+          connectorType: pt.connectorType,
+        })),
+      },
+    };
+
+    set({ nodes: [...nodes, node] });
+  },
+
   addBlankNode: () => {
     const nodeId = generateNodeId();
     const nodes = get().nodes;
@@ -196,8 +225,8 @@ export const useFlowStore = create<FlowState>((set, get) => ({
       const srcKey = e.sourceHandle?.split(':')[1];
       const tgtKey = e.targetHandle?.split(':')[1];
       if (e.source === nodeId && srcKey && !newPortKeys.has(srcKey)) return false;
-      if (e.target === nodeId && tgtKey && !newPortKeys.has(tgtKey)) return false;
-      return true;
+      return !(e.target === nodeId && tgtKey && !newPortKeys.has(tgtKey));
+
     });
 
     set({

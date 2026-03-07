@@ -15,6 +15,7 @@ import { useFlowStore } from '../../store/use-flow-store';
 import { HiFiNode } from '../nodes/HiFiNode';
 import { CableEdge } from '../edges/CableEdge';
 import { useAutoSave } from '../../hooks/use-auto-save';
+import { useIsMobile } from '../../hooks/use-is-mobile';
 import type { HiFiComponentType } from '../../types';
 
 const nodeTypes: NodeTypes = { hifi: HiFiNode };
@@ -28,9 +29,12 @@ export function FlowCanvas() {
   );
 }
 
+const FIT_VIEW_OPTIONS = { padding: 0.3, maxZoom: 1.5 };
+
 function FlowCanvasInner() {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
+  const isMobile = useIsMobile();
   const nodes = useFlowStore((s) => s.nodes);
   const edges = useFlowStore((s) => s.edges);
   const onNodesChange = useFlowStore((s) => s.onNodesChange);
@@ -43,11 +47,36 @@ function FlowCanvasInner() {
   const copySelectedNodes = useFlowStore((s) => s.copySelectedNodes);
   const pasteNodes = useFlowStore((s) => s.pasteNodes);
 
+  const prevNodeCount = useRef(0);
+  const hasLoadedRef = useRef(false);
+
   useAutoSave();
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // Fit view after initial load and when nodes are added/removed on mobile
+  useEffect(() => {
+    if (nodes.length === 0) {
+      prevNodeCount.current = 0;
+      return;
+    }
+
+    const shouldFit =
+      // Always fit after first load (nodes go from 0 to N)
+      (!hasLoadedRef.current && nodes.length > 0) ||
+      // On mobile, also fit when node count changes
+      (isMobile && nodes.length !== prevNodeCount.current);
+
+    if (shouldFit) {
+      hasLoadedRef.current = true;
+      const t = setTimeout(() => fitView(FIT_VIEW_OPTIONS), 50);
+      prevNodeCount.current = nodes.length;
+      return () => clearTimeout(t);
+    }
+    prevNodeCount.current = nodes.length;
+  }, [isMobile, nodes.length, fitView]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -87,8 +116,12 @@ function FlowCanvasInner() {
   return (
     <div ref={reactFlowWrapper} className="flex-1 h-full relative">
       {nodes.length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-          <p className="text-zinc-600 text-sm">Drag components from the library or create a new device to get started</p>
+        <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none px-6">
+          <p className="text-zinc-600 text-sm text-center">
+            {isMobile
+              ? 'Open the sidebar to add components or create a new device'
+              : 'Drag components from the library or create a new device to get started'}
+          </p>
         </div>
       )}
       <ReactFlow
@@ -102,7 +135,10 @@ function FlowCanvasInner() {
         edgeTypes={edgeTypes}
         onDragOver={onDragOver}
         onDrop={onDrop}
+        proOptions={{ hideAttribution: true }}
+        minZoom={0.1}
         fitView
+        fitViewOptions={FIT_VIEW_OPTIONS}
         deleteKeyCode={['Backspace', 'Delete']}
         className="bg-zinc-950"
       >

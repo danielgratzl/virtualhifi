@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { createElement, useState, useRef, useEffect, useCallback } from 'react';
 import { getIconComponent } from '../../data/icons';
 import { useFlowStore } from '../../store/use-flow-store';
 
@@ -10,7 +10,6 @@ interface NodeHeaderProps {
 }
 
 export function NodeHeader({ nodeId, name, componentType, iconName }: NodeHeaderProps) {
-  const Icon = getIconComponent(iconName);
   const updateNodeName = useFlowStore((s) => s.updateNodeName);
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(name);
@@ -29,7 +28,7 @@ export function NodeHeader({ nodeId, name, componentType, iconName }: NodeHeader
 
   return (
     <div className="flex items-center gap-2 px-2 py-1.5 border-b border-zinc-700">
-      <Icon size={16} className="text-zinc-300 shrink-0" />
+      {createElement(getIconComponent(iconName), { size: 16, className: 'text-zinc-300 shrink-0' })}
       {editing ? (
         <input
           ref={inputRef}

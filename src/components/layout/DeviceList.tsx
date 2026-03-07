@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { useFlowStore } from '../../store/use-flow-store';
 import { getIconComponent } from '../../data/icons';
 
@@ -30,26 +31,23 @@ export function DeviceList() {
         {nodes.length === 0 && (
           <span className="text-[10px] text-zinc-600 italic">No devices placed</span>
         )}
-        {nodes.map((node) => {
-          const Icon = getIconComponent(node.data.iconName);
-          return (
-            <button
-              key={node.id}
-              onClick={() => selectNode(node.id)}
-              className={`flex items-center gap-2 p-2 rounded-lg border text-left transition-colors ${
-                node.selected
-                  ? 'bg-zinc-800 border-blue-500'
-                  : 'bg-zinc-800/50 border-zinc-700 hover:border-zinc-500'
-              }`}
-            >
-              <Icon size={16} className="text-zinc-300 shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-medium text-zinc-200 truncate">{node.data.name}</div>
-                <div className="text-[10px] text-zinc-500 font-mono uppercase">{node.data.componentType}</div>
-              </div>
-            </button>
-          );
-        })}
+        {nodes.map((node) => (
+          <button
+            key={node.id}
+            onClick={() => selectNode(node.id)}
+            className={`flex items-center gap-2 p-2 rounded-lg border text-left transition-colors ${
+              node.selected
+                ? 'bg-zinc-800 border-blue-500'
+                : 'bg-zinc-800/50 border-zinc-700 hover:border-zinc-500'
+            }`}
+          >
+            {createElement(getIconComponent(node.data.iconName), { size: 16, className: 'text-zinc-300 shrink-0' })}
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-medium text-zinc-200 truncate">{node.data.name}</div>
+              <div className="text-[10px] text-zinc-500 font-mono uppercase">{node.data.componentType}</div>
+            </div>
+          </button>
+        ))}
       </div>
       <div className="border-t border-zinc-800 pt-2 mt-2">
         <label className="flex items-center gap-2 cursor-pointer">

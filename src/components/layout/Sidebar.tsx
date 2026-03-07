@@ -8,11 +8,15 @@ const componentTypes = Object.keys(COMPONENT_TEMPLATES) as HiFiComponentType[];
 
 type Tab = 'components' | 'devices';
 
-export function Sidebar() {
+interface SidebarProps {
+  embedded?: boolean;
+}
+
+export function Sidebar({ embedded }: SidebarProps) {
   const [tab, setTab] = useState<Tab>('devices');
 
-  return (
-    <aside className="w-52 bg-zinc-900 border-r border-zinc-800 flex flex-col overflow-hidden">
+  const content = (
+    <>
       <div className="flex border-b border-zinc-800">
         <TabButton active={tab === 'devices'} onClick={() => setTab('devices')}>
           Devices
@@ -28,6 +32,16 @@ export function Sidebar() {
           ))}
         {tab === 'devices' && <DeviceList />}
       </div>
+    </>
+  );
+
+  if (embedded) {
+    return <div className="flex flex-col flex-1 overflow-hidden">{content}</div>;
+  }
+
+  return (
+    <aside className="w-52 bg-zinc-900 border-r border-zinc-800 flex flex-col overflow-hidden">
+      {content}
     </aside>
   );
 }
